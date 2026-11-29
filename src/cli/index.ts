@@ -1,6 +1,32 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { CORE_VERSION } from '../core/index.js';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  CORE_VERSION,
+  gitLog,
+  loadConfig,
+  loadIssues,
+  loadNotes,
+  draftFromEvidence,
+  renderDraftMarkdown,
+} from '../core/index.js';
+
+function latestTag(cwd: string): string | null {
+  try {
+    const out = execFileSync('git', ['describe', '--tags', '--abbrev=0'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveVersion(cwd: string, explicit?: string): string {
+  if (explicit) return explicit;
+  const tag = latestTag(cwd);
+  return tag ? `${tag}..HEAD` : 'Unreleased';
+}
 
 const program = new Command();
 program
@@ -11,8 +37,44 @@ program
 program
   .command('draft')
   .description('Draft a changelog from git log, issues and notes')
-  .action(() => {
-    console.log('changelogpilot draft: not implemented yet');
+  .option('--from <ref>', 'start ref (default: latest tag)')
+  .option('--to <ref>', 'end ref (default: HEAD)')
+  .option('--release <version>', 'version label for the draft (default: latest tag..HEAD or Unreleased)')
+  .option('--out <file>', 'write the draft to this file', 'CHANGELOG.md')
+  .option('--no-write', 'do not write the file; print only')
+  .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
+  .action((opts) => {
+    const cwd = process.cwd();
+    const config = loadConfig(cwd);
+    const fromRef = opts.from ?? config.fromRef ?? latestTag(cwd) ?? undefined;
+    const toRef = opts.to ?? config.toRef ?? 'HEAD';
+    const version = resolveVersion(cwd, opts.release);
+
+    const commits = gitLog({ fromRef, toRef, cwd });
+    const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
+    const notes = loadNotes(cwd, config.notesFile);
+
+    const draft = draftFromEvidence({
+      version,
+      commits,
+      issues,
+      notes,
+      groups: config.groups,
+    });
+    const markdown = renderDraftMarkdown(draft);
+    process.stdout.write(markdown + (markdown.endsWith('\n') ? '' : '\n'));
+
+    if (opts.write !== false && opts.out) {
+      const outPath = join(cwd, opts.out);
+      const existing = existsSync(outPath) ? readFileSync(outPath, 'utf8') : null;
+      const header = `# ${version}`;
+      let content = markdown;
+      if (existing && !existing.includes(header)) {
+        content = `${markdown}\n---\n\n${existing}`;
+      }
+      writeFileSync(outPath, content);
+      console.error(`Wrote ${outPath}`);
+    }
   });
 
 program.parse();
