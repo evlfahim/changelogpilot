@@ -27,7 +27,7 @@ TypeScript/Node CLI (commander) + local web preview (Vite/React or plain HTML se
 VS Code extension: thin wrapper that shells out to the CLI core (core logic in a separate package) and renders the preview in a webview panel
 
 ## Steps
-- [ ] 1. Scaffold npm project with TypeScript, vitest, and a src/core (pure logic) vs src/cli split; run `npm test` to confirm green
+- [x] 1. Scaffold npm project with TypeScript, vitest, and a src/core (pure logic) vs src/cli split; run `npm test` to confirm green
 - [ ] 2. Implement git-log parser: `git log --pretty=...` between from/to refs, parse type/scope/subject; unit-test with fixture logs
 - [ ] 3. Implement issue/notes importer: read .changelogpilot.json, .changelog-notes.md and optional `gh` issue list; unit-test merging
 - [ ] 4. Implement grouping/drafting engine: map commits+issues+notes into Added/Changed/Fixed/Breaking sections with evidence refs; unit-test against fixtures
