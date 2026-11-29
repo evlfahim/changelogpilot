@@ -30,7 +30,7 @@ VS Code extension: thin wrapper that shells out to the CLI core (core logic in a
 - [x] 1. Scaffold npm project with TypeScript, vitest, and a src/core (pure logic) vs src/cli split; run `npm test` to confirm green
 - [x] 2. Implement git-log parser: `git log --pretty=...` between from/to refs, parse type/scope/subject; unit-test with fixture logs
 - [x] 3. Implement issue/notes importer: read .changelogpilot.json, .changelog-notes.md and optional `gh` issue list; unit-test merging
-- [ ] 4. Implement grouping/drafting engine: map commits+issues+notes into Added/Changed/Fixed/Breaking sections with evidence refs; unit-test against fixtures
+- [x] 4. Implement grouping/drafting engine: map commits+issues+notes into Added/Changed/Fixed/Breaking sections with evidence refs; unit-test against fixtures
 - [ ] 5. Implement CLI command `changelogpilot draft` that prints the draft to stdout and writes CHANGELOG.md; verify with `changelogpilot draft --help`
 - [ ] 6. Implement `changelogpilot preview`: serve a localhost web page showing the draft with editable sections; verify by curl-ing the local server
 - [ ] 7. Implement `changelogpilot export` (markdown/GitHub release notes/plain text) and `--diff` against existing CHANGELOG.md; verify output

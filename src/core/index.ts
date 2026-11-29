@@ -15,3 +15,5 @@ export { parseGitLog, gitLog, GIT_LOG_FORMAT } from './gitlog.js';
 export type { ParsedCommit } from './gitlog.js';
 export { loadConfig, loadIssuesFile, loadIssuesGh, loadIssues, parseNotes, loadNotes, mergeEvidence } from './importer.js';
 export type { IssueRef, NotesEntry, ImporterConfig, MergedItem } from './importer.js';
+export { DEFAULT_GROUPS, groupForCommit, draftFromEvidence, renderDraftMarkdown } from './draft.js';
+export type { Draft, DraftSection } from './draft.js';

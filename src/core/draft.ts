@@ -1,0 +1,112 @@
+import type { ParsedCommit } from './gitlog.js';
+import type { IssueRef, NotesEntry, MergedItem } from './importer.js';
+
+export const DEFAULT_GROUPS = ['Breaking', 'Added', 'Changed', 'Fixed'] as const;
+
+const TYPE_TO_GROUP: Record<string, string> = {
+  feat: 'Added',
+  feature: 'Added',
+  add: 'Added',
+  fix: 'Fixed',
+  bugfix: 'Fixed',
+  fixup: 'Fixed',
+  perf: 'Changed',
+  refactor: 'Changed',
+  refactoring: 'Changed',
+  style: 'Changed',
+  chore: 'Changed',
+  docs: 'Changed',
+  test: 'Changed',
+  tests: 'Changed',
+  build: 'Changed',
+  ci: 'Changed',
+  revert: 'Changed',
+};
+
+export interface DraftSection {
+  name: string;
+  items: { text: string; refs: string[]; source: string }[];
+}
+
+export interface Draft {
+  version: string;
+  sections: DraftSection[];
+  ungrouped: { text: string; refs: string[]; source: string }[];
+}
+
+export function groupForCommit(c: ParsedCommit): string {
+  if (c.breaking) return 'Breaking';
+  if (c.type && TYPE_TO_GROUP[c.type]) return TYPE_TO_GROUP[c.type];
+  return 'Changed';
+}
+
+export function draftFromEvidence(opts: {
+  version: string;
+  commits: ParsedCommit[];
+  issues?: IssueRef[];
+  notes?: NotesEntry[];
+  groups?: string[];
+}): Draft {
+  const groups = opts.groups && opts.groups.length ? opts.groups : [...DEFAULT_GROUPS];
+  const sections: DraftSection[] = groups.map(g => ({ name: g, items: [] }));
+  const byName = new Map(sections.map(s => [s.name, s]));
+  const ungrouped: Draft['ungrouped'] = [];
+
+  const issueByNum = new Map((opts.issues ?? []).map(i => [i.number, i]));
+
+  for (const c of opts.commits) {
+    const refs = [c.hash.slice(0, 7)];
+    const mentioned = c.subject.match(/#(\d+)/g) ?? [];
+    for (const m of mentioned) {
+      const n = Number(m.slice(1));
+      if (issueByNum.has(n)) refs.push(`#${n}`);
+    }
+    const scope = c.scope ? `(${c.scope}) ` : '';
+    const text = `${scope}${c.subject}`;
+    const g = groupForCommit(c);
+    const target = byName.get(g) ?? byName.get('Changed') ?? sections[0];
+    if (target) {
+      target.items.push({ text, refs, source: 'commit' });
+    } else {
+      ungrouped.push({ text, refs, source: 'commit' });
+    }
+  }
+
+  // issues not already referenced by a commit
+  const referenced = new Set<number>();
+  for (const s of sections) for (const it of s.items) for (const r of it.refs) {
+    const m = r.match(/^#(\d+)$/);
+    if (m) referenced.add(Number(m[1]));
+  }
+  for (const i of opts.issues ?? []) {
+    if (referenced.has(i.number)) continue;
+    const target = byName.get('Added') ?? sections[0];
+    if (target) target.items.push({ text: i.title, refs: [`#${i.number}`], source: 'issue' });
+  }
+
+  // notes
+  for (const n of opts.notes ?? []) {
+    const target = byName.get('Changed') ?? sections[0];
+    if (target) target.items.push({ text: n.text.replace(/\n/g, ' '), refs: n.refs, source: 'note' });
+  }
+
+  return { version: opts.version, sections: sections.filter(s => s.items.length > 0), ungrouped };
+}
+
+export function renderDraftMarkdown(draft: Draft): string {
+  const lines: string[] = [`# ${draft.version}`, ''];
+  for (const s of draft.sections) {
+    lines.push(`## ${s.name}`, '');
+    for (const it of s.items) {
+      const refs = it.refs.length ? ` (${it.refs.join(', ')})` : '';
+      lines.push(`- ${it.text}${refs}`);
+    }
+    lines.push('');
+  }
+  if (draft.ungrouped.length) {
+    lines.push('## Ungrouped', '');
+    for (const it of draft.ungrouped) lines.push(`- ${it.text} (${it.refs.join(', ')})`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
