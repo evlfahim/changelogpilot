@@ -1,0 +1,8 @@
+aaa11111111111111111111111111111111111111Alice Devalice@example.com2026-11-01T10:00:00+00:00feat(auth): add OAuth login
+
+BREAKING CHANGE: dropped legacy token flow
+bbb22222222222222222222222222222222222222Bob Smithbob@example.com2026-11-02T11:00:00+00:00fix(ui): fix crash on empty state
+ccc33333333333333333333333333333333333333Carol Leecarol@example.com2026-11-03T12:00:00+00:00chore: bump deps
+ddd44444444444444444444444444444444444444Dave Kimd@example.com2026-11-04T13:00:00+00:00feat!: drop Node 16 support
+
+BREAKING-CHANGE: Node 18+ required

@@ -11,3 +11,5 @@ export function draftChangelog(input: { version: string; commits: string[] }): D
     sections: { Added: input.commits.slice() }
   };
 }
+export { parseGitLog, gitLog, GIT_LOG_FORMAT } from './gitlog.js';
+export type { ParsedCommit } from './gitlog.js';
