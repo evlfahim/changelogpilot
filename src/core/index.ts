@@ -13,3 +13,5 @@ export function draftChangelog(input: { version: string; commits: string[] }): D
 }
 export { parseGitLog, gitLog, GIT_LOG_FORMAT } from './gitlog.js';
 export type { ParsedCommit } from './gitlog.js';
+export { loadConfig, loadIssuesFile, loadIssuesGh, loadIssues, parseNotes, loadNotes, mergeEvidence } from './importer.js';
+export type { IssueRef, NotesEntry, ImporterConfig, MergedItem } from './importer.js';
