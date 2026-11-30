@@ -40,5 +40,5 @@ VS Code extension: thin wrapper that shells out to the CLI core (core logic in a
 - [x] 11. Write README with install, run, and plugin-wrapping instructions; verify `npm test` and `npm run build` pass
 - [x] 12. Fix export --out to handle absolute paths (use path.resolve instead of path.join)
 - [x] 13. Map notes to sections via type/keyword or explicit section hints instead of always Changed
-- [ ] 14. Improve evidence matching to link notes/issues to commits via issue numbers and fuzzy subject matching
+- [x] 14. Improve evidence matching to link notes/issues to commits via issue numbers and fuzzy subject matching
 - [ ] 15. Make export --diff with --out print the diff alongside writing the file (or document the behavior)

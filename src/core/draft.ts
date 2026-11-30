@@ -1,5 +1,6 @@
 import type { ParsedCommit } from './gitlog.js';
 import type { IssueRef, NotesEntry, MergedItem } from './importer.js';
+import { commitEvidence } from './evidence.js';
 
 export const DEFAULT_GROUPS = ['Breaking', 'Added', 'Changed', 'Fixed'] as const;
 
@@ -91,6 +92,13 @@ export function draftFromEvidence(opts: {
       const n = Number(m.slice(1));
       if (issueByNum.has(n)) refs.push(`#${n}`);
     }
+    // fuzzy link: issue whose title matches the commit subject
+    for (const issue of opts.issues ?? []) {
+      const num = issue.number;
+      if (refs.includes(`#${num}`)) continue;
+      const { via } = commitEvidence(c, [issue], []);
+      if (via.some(v => v.startsWith(`issue #${num}`))) refs.push(`#${num}`);
+    }
     const scope = c.scope ? `(${c.scope}) ` : '';
     const text = `${scope}${c.subject}`;
     const g = groupForCommit(c, typeGroups);
@@ -118,7 +126,15 @@ export function draftFromEvidence(opts: {
   for (const n of opts.notes ?? []) {
     const g = groupForNote(n, groups, typeGroups);
     const target = byName.get(g) ?? byName.get('Changed') ?? sections[0];
-    if (target) target.items.push({ text: n.text.replace(/\n/g, ' '), refs: n.refs, source: 'note' });
+    const refs = [...n.refs];
+    // fuzzy link: commits whose subject matches the note text
+    for (const c of opts.commits) {
+      const short = c.hash.slice(0, 7);
+      if (refs.includes(short)) continue;
+      const { via } = commitEvidence(c, [], [n]);
+      if (via.some(v => v.startsWith('note'))) refs.push(short);
+    }
+    if (target) target.items.push({ text: n.text.replace(/\n/g, ' '), refs, source: 'note' });
   }
 
   const draft: Draft = { version: opts.version, sections: sections.filter(s => s.items.length > 0), ungrouped };

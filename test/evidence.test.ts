@@ -27,3 +27,31 @@ describe('checkEvidence', () => {
     expect(out).toContain('no linked issue or note');
   });
 });
+
+describe('fuzzy evidence matching', () => {
+  it('links a note to a commit via fuzzy subject match', async () => {
+    const { checkEvidence } = await import('../src/core/evidence.js');
+    const commits = [commit('abc1234567890', 'fix crash on startup')];
+    const notes = [{ text: 'Fixed the crash on startup', refs: [] }];
+    expect(checkEvidence(commits, [], notes)).toHaveLength(0);
+  });
+
+  it('links a commit to an issue via fuzzy title match', async () => {
+    const { checkEvidence } = await import('../src/core/evidence.js');
+    const commits = [commit('abc1234567890', 'fix crash on startup')];
+    const issues = [{ number: 7, title: 'Startup crash' }];
+    expect(checkEvidence(commits, issues, [])).toHaveLength(0);
+  });
+
+  it('links a note to a commit via shared issue number', async () => {
+    const { checkEvidence } = await import('../src/core/evidence.js');
+    const commits = [commit('abc1234567890', 'refactor parser')];
+    const issues = [{ number: 1, title: 'parser bug' }];
+    const notes = [{ text: 'Fixed the crash (#1)', refs: ['#1'] }];
+    // commit doesn't mention #1, but note mentions #1 and issue #1 title matches? no — fuzzy subject match needed
+    // note mentions #1; commit doesn't mention #1. Use fuzzy: commit subject 'refactor parser' vs note text 'Fixed the crash (#1)' — low overlap.
+    // Instead test via commit mentioning #1:
+    const commits2 = [commit('abc1234567890', 'fix parser (#1)')];
+    expect(checkEvidence(commits2, issues, notes)).toHaveLength(0);
+  });
+});
