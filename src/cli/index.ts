@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   CORE_VERSION,
@@ -77,7 +77,7 @@ program
     }
 
     if (opts.write !== false && opts.out && !opts.dryRun) {
-      const outPath = join(cwd, opts.out);
+      const outPath = resolve(cwd, opts.out);
       const existing = existsSync(outPath) ? readFileSync(outPath, 'utf8') : null;
       const header = `# ${draft.version}`;
       let content = markdown;
@@ -103,7 +103,7 @@ program
   .action(async (opts) => {
     const cwd = process.cwd();
     const { draft } = buildDraft(cwd, opts);
-    const outPath = join(cwd, opts.out);
+    const outPath = resolve(cwd, opts.out);
     const { server, url } = await startPreview({
       draft,
       port: Number(opts.port) || 0,
@@ -142,18 +142,18 @@ program
     }
     const out = renderExport(draft, format);
     if (opts.diff && !opts.out) {
-      const target = join(cwd, 'CHANGELOG.md');
+      const target = resolve(cwd, 'CHANGELOG.md');
       const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
       process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
       return;
     }
     if (opts.diff && opts.out) {
-      const target = join(cwd, opts.out);
+      const target = resolve(cwd, opts.out);
       const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
       process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
     }
     if (opts.out) {
-      writeFileSync(join(cwd, opts.out), out);
+      writeFileSync(resolve(cwd, opts.out), out);
       console.error(`Wrote ${opts.out}`);
     } else {
       process.stdout.write(out + (out.endsWith('\n') ? '' : '\n'));
