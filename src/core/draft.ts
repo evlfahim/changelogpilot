@@ -32,11 +32,15 @@ export interface Draft {
   version: string;
   sections: DraftSection[];
   ungrouped: { text: string; refs: string[]; source: string }[];
+  templates?: Record<string, string>;
 }
 
-export function groupForCommit(c: ParsedCommit): string {
+export function groupForCommit(c: ParsedCommit, typeGroups?: Record<string, string>): string {
   if (c.breaking) return 'Breaking';
-  if (c.type && TYPE_TO_GROUP[c.type]) return TYPE_TO_GROUP[c.type];
+  if (c.type) {
+    if (typeGroups && typeGroups[c.type]) return typeGroups[c.type];
+    if (TYPE_TO_GROUP[c.type]) return TYPE_TO_GROUP[c.type];
+  }
   return 'Changed';
 }
 
@@ -46,8 +50,11 @@ export function draftFromEvidence(opts: {
   issues?: IssueRef[];
   notes?: NotesEntry[];
   groups?: string[];
+  typeGroups?: Record<string, string>;
+  templates?: Record<string, string>;
 }): Draft {
   const groups = opts.groups && opts.groups.length ? opts.groups : [...DEFAULT_GROUPS];
+  const typeGroups = opts.typeGroups;
   const sections: DraftSection[] = groups.map(g => ({ name: g, items: [] }));
   const byName = new Map(sections.map(s => [s.name, s]));
   const ungrouped: Draft['ungrouped'] = [];
@@ -63,7 +70,7 @@ export function draftFromEvidence(opts: {
     }
     const scope = c.scope ? `(${c.scope}) ` : '';
     const text = `${scope}${c.subject}`;
-    const g = groupForCommit(c);
+    const g = groupForCommit(c, typeGroups);
     const target = byName.get(g) ?? byName.get('Changed') ?? sections[0];
     if (target) {
       target.items.push({ text, refs, source: 'commit' });
@@ -90,16 +97,30 @@ export function draftFromEvidence(opts: {
     if (target) target.items.push({ text: n.text.replace(/\n/g, ' '), refs: n.refs, source: 'note' });
   }
 
-  return { version: opts.version, sections: sections.filter(s => s.items.length > 0), ungrouped };
+  const draft: Draft = { version: opts.version, sections: sections.filter(s => s.items.length > 0), ungrouped };
+  if (opts.templates) draft.templates = opts.templates;
+  return draft;
+}
+
+function applyTemplate(tpl: string, it: { text: string; refs: string[] }): string {
+  return tpl
+    .replace(/\{\{text\}\}/g, it.text)
+    .replace(/\{\{refs\}\}/g, it.refs.join(', '))
+    .replace(/\{\{ref\}\}/g, it.refs[0] ?? '');
 }
 
 export function renderDraftMarkdown(draft: Draft): string {
   const lines: string[] = [`# ${draft.version}`, ''];
   for (const s of draft.sections) {
     lines.push(`## ${s.name}`, '');
+    const tpl = draft.templates?.[s.name];
     for (const it of s.items) {
-      const refs = it.refs.length ? ` (${it.refs.join(', ')})` : '';
-      lines.push(`- ${it.text}${refs}`);
+      if (tpl) {
+        lines.push(`- ${applyTemplate(tpl, it)}`);
+      } else {
+        const refs = it.refs.length ? ` (${it.refs.join(', ')})` : '';
+        lines.push(`- ${it.text}${refs}`);
+      }
     }
     lines.push('');
   }

@@ -42,7 +42,7 @@ function buildDraft(cwd: string, opts: { from?: string; to?: string; release?: s
   const commits = gitLog({ fromRef, toRef, cwd });
   const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
   const notes = loadNotes(cwd, config.notesFile);
-  const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups });
+  const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups, typeGroups: config.typeGroups, templates: config.templates });
   return { draft, config };
 }
 

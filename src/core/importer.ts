@@ -18,6 +18,7 @@ export interface ImporterConfig {
   fromRef?: string;
   toRef?: string;
   groups?: string[];
+  typeGroups?: Record<string, string>;
   templates?: Record<string, string>;
   issuesFile?: string;
   notesFile?: string;
@@ -31,6 +32,7 @@ export function loadConfig(cwd: string): ImporterConfig {
     fromRef: raw.fromRef ?? raw.from ?? undefined,
     toRef: raw.toRef ?? raw.to ?? undefined,
     groups: Array.isArray(raw.groups) ? raw.groups : undefined,
+    typeGroups: raw.typeGroups && typeof raw.typeGroups === 'object' ? raw.typeGroups : undefined,
     templates: raw.templates && typeof raw.templates === 'object' ? raw.templates : undefined,
     issuesFile: raw.issuesFile ?? '.issues.json',
     notesFile: raw.notesFile ?? '.changelog-notes.md'
