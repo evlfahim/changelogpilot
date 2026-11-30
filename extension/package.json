@@ -1,0 +1,25 @@
+{
+  "name": "changelogpilot",
+  "displayName": "ChangelogPilot",
+  "description": "Local-first release-notes drafter: turns git log, issues and author notes into a previewable, editable changelog.",
+  "version": "0.1.0",
+  "publisher": "changelogpilot",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onCommand:changelogpilot.preview"],
+  "main": "dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "changelogpilot.preview", "title": "ChangelogPilot: Preview draft changelog" }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.5.0"
+  }
+}
