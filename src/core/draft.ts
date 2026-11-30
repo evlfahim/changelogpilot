@@ -35,6 +35,29 @@ export interface Draft {
   templates?: Record<string, string>;
 }
 
+const NOTE_KEYWORD_TO_GROUP: [RegExp, string][] = [
+  [/\b(breaking|major|incompatible)\b/i, 'Breaking'],
+  [/\b(add|added|new|feature|introduce|support)\b/i, 'Added'],
+  [/\b(fix|fixed|bug|hotfix|patch|resolve|repair)\b/i, 'Fixed'],
+  [/\b(change|changed|update|improve|refactor|migrate|deprecate|remove|drop|upgrade|optimize)\b/i, 'Changed'],
+];
+
+export function groupForNote(n: NotesEntry, groups?: string[], typeGroups?: Record<string, string>): string {
+  // explicit section hint wins
+  if (n.section) {
+    const target = groups?.find(g => g.toLowerCase() === n.section!.toLowerCase());
+    if (target) return target;
+    // normalize to known group name if it matches case-insensitively
+    const known = ['Breaking', 'Added', 'Changed', 'Fixed'].find(g => g.toLowerCase() === n.section!.toLowerCase());
+    if (known) return known;
+    return n.section;
+  }
+  for (const [re, g] of NOTE_KEYWORD_TO_GROUP) {
+    if (re.test(n.text)) return g;
+  }
+  return 'Changed';
+}
+
 export function groupForCommit(c: ParsedCommit, typeGroups?: Record<string, string>): string {
   if (c.breaking) return 'Breaking';
   if (c.type) {
@@ -93,7 +116,8 @@ export function draftFromEvidence(opts: {
 
   // notes
   for (const n of opts.notes ?? []) {
-    const target = byName.get('Changed') ?? sections[0];
+    const g = groupForNote(n, groups, typeGroups);
+    const target = byName.get(g) ?? byName.get('Changed') ?? sections[0];
     if (target) target.items.push({ text: n.text.replace(/\n/g, ' '), refs: n.refs, source: 'note' });
   }
 

@@ -12,6 +12,7 @@ export interface IssueRef {
 export interface NotesEntry {
   text: string;
   refs: string[]; // commit hashes / issue numbers mentioned
+  section?: string; // explicit section hint (e.g. from heading or "section: Fixed")
 }
 
 export interface ImporterConfig {
@@ -73,6 +74,8 @@ export function loadIssues(cwd: string, opts: { issuesFile?: string; useGh?: boo
   return [];
 }
 
+const KNOWN_SECTIONS = ['breaking', 'added', 'changed', 'fixed', 'removed', 'security', 'performance', 'deprecated'];
+
 export function parseNotes(raw: string): NotesEntry[] {
   const entries: NotesEntry[] = [];
   let current: NotesEntry | null = null;
@@ -80,14 +83,27 @@ export function parseNotes(raw: string): NotesEntry[] {
     const heading = line.match(/^#{1,6}\s+(.*)$/);
     if (heading) {
       if (current) entries.push(current);
-      current = { text: heading[1].trim(), refs: [] };
+      const h = heading[1].trim();
+      if (KNOWN_SECTIONS.includes(h.toLowerCase())) {
+        // heading is an explicit section hint, not note text
+        current = { text: '', refs: [], section: h };
+      } else {
+        current = { text: h, refs: [] };
+      }
       continue;
     }
     if (!current) current = { text: '', refs: [] };
     const trimmed = line.trim();
-    if (trimmed) current.text = current.text ? `${current.text}\n${trimmed}` : trimmed;
+    if (!trimmed) continue;
+    // explicit hint: "section: Fixed" or "[section: Fixed]"
+    const hint = trimmed.match(/^(?:\[)?(?:section|group):\s*([^\]\n]+)\]?$/i);
+    if (hint && !current.text) {
+      current.section = hint[1].trim();
+      continue;
+    }
+    current.text = current.text ? `${current.text}\n${trimmed}` : trimmed;
   }
-  if (current && current.text) entries.push(current);
+  if (current && (current.text || current.section)) entries.push(current);
   // extract refs (#123, abc1234) from text
   for (const e of entries) {
     const refs = new Set<string>();

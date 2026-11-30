@@ -58,3 +58,31 @@ describe('draftFromEvidence', () => {
     expect(md).toContain('aaa1111');
   });
 });
+
+describe('note section mapping', () => {
+  it('maps notes by keyword to sections', () => {
+    const d = draftFromEvidence({
+      version: 'v1',
+      commits: [],
+      notes: [
+        { text: 'Added OAuth login', refs: [] },
+        { text: 'Fixed crash on startup', refs: [] },
+        { text: 'Breaking: config format changed', refs: [] },
+        { text: 'Random note', refs: [] },
+      ]
+    });
+    expect(d.sections.find(s => s.name === 'Added')?.items.some(i => i.text.includes('OAuth'))).toBe(true);
+    expect(d.sections.find(s => s.name === 'Fixed')?.items.some(i => i.text.includes('crash'))).toBe(true);
+    expect(d.sections.find(s => s.name === 'Breaking')?.items.some(i => i.text.includes('Breaking'))).toBe(true);
+    expect(d.sections.find(s => s.name === 'Changed')?.items.some(i => i.text.includes('Random'))).toBe(true);
+  });
+
+  it('honors explicit section hints', () => {
+    const d = draftFromEvidence({
+      version: 'v1',
+      commits: [],
+      notes: [{ text: 'Some note', refs: [], section: 'Fixed' }]
+    });
+    expect(d.sections.find(s => s.name === 'Fixed')?.items.some(i => i.text.includes('Some note'))).toBe(true);
+  });
+});

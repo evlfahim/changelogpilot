@@ -64,3 +64,17 @@ describe('mergeEvidence', () => {
     expect(items[2].source).toBe('note');
   });
 });
+
+describe('parseNotes section hints', () => {
+  it('treats known headings as section hints', () => {
+    const notes = parseNotes('## Fixed\nCrash on startup #1');
+    expect(notes).toHaveLength(1);
+    expect(notes[0].section).toBe('Fixed');
+    expect(notes[0].text).toContain('Crash');
+  });
+  it('parses explicit "section: X" hint lines', () => {
+    const notes = parseNotes('section: Added\nNew OAuth flow');
+    expect(notes[0].section).toBe('Added');
+    expect(notes[0].text).toContain('OAuth');
+  });
+});
