@@ -12,7 +12,11 @@ import {
   loadNotes,
   draftFromEvidence,
   renderDraftMarkdown,
+  renderExport,
+  diffAgainstExisting,
+  renderDiff,
 } from '../core/index.js';
+import type { ExportFormat } from '../core/index.js';
 
 function latestTag(cwd: string): string | null {
   try {
@@ -27,6 +31,19 @@ function resolveVersion(cwd: string, explicit?: string): string {
   if (explicit) return explicit;
   const tag = latestTag(cwd);
   return tag ? `${tag}..HEAD` : 'Unreleased';
+}
+
+
+function buildDraft(cwd: string, opts: { from?: string; to?: string; release?: string; useGh?: boolean }) {
+  const config = loadConfig(cwd);
+  const fromRef = opts.from ?? config.fromRef ?? latestTag(cwd) ?? undefined;
+  const toRef = opts.to ?? config.toRef ?? 'HEAD';
+  const version = resolveVersion(cwd, opts.release);
+  const commits = gitLog({ fromRef, toRef, cwd });
+  const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
+  const notes = loadNotes(cwd, config.notesFile);
+  const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups });
+  return { draft, config };
 }
 
 const program = new Command();
@@ -46,29 +63,14 @@ program
   .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
   .action((opts) => {
     const cwd = process.cwd();
-    const config = loadConfig(cwd);
-    const fromRef = opts.from ?? config.fromRef ?? latestTag(cwd) ?? undefined;
-    const toRef = opts.to ?? config.toRef ?? 'HEAD';
-    const version = resolveVersion(cwd, opts.release);
-
-    const commits = gitLog({ fromRef, toRef, cwd });
-    const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
-    const notes = loadNotes(cwd, config.notesFile);
-
-    const draft = draftFromEvidence({
-      version,
-      commits,
-      issues,
-      notes,
-      groups: config.groups,
-    });
+    const { draft } = buildDraft(cwd, opts);
     const markdown = renderDraftMarkdown(draft);
     process.stdout.write(markdown + (markdown.endsWith('\n') ? '' : '\n'));
 
     if (opts.write !== false && opts.out) {
       const outPath = join(cwd, opts.out);
       const existing = existsSync(outPath) ? readFileSync(outPath, 'utf8') : null;
-      const header = `# ${version}`;
+      const header = `# ${draft.version}`;
       let content = markdown;
       if (existing && !existing.includes(header)) {
         content = `${markdown}\n---\n\n${existing}`;
@@ -91,17 +93,7 @@ program
   .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
   .action(async (opts) => {
     const cwd = process.cwd();
-    const config = loadConfig(cwd);
-    const fromRef = opts.from ?? config.fromRef ?? latestTag(cwd) ?? undefined;
-    const toRef = opts.to ?? config.toRef ?? 'HEAD';
-    const version = resolveVersion(cwd, opts.release);
-
-    const commits = gitLog({ fromRef, toRef, cwd });
-    const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
-    const notes = loadNotes(cwd, config.notesFile);
-
-    const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups });
-
+    const { draft } = buildDraft(cwd, opts);
     const outPath = join(cwd, opts.out);
     const { server, url } = await startPreview({
       draft,
@@ -116,6 +108,45 @@ program
     console.error(`Edit sections in the browser, click Save to write ${outPath}`);
     console.error('Press Ctrl+C to stop.');
     process.on('SIGINT', () => { server.close(() => process.exit(0)); });
+  });
+
+
+program
+  .command('export')
+  .description('Export the draft as markdown, GitHub release notes, or plain text')
+  .option('--from <ref>', 'start ref (default: latest tag)')
+  .option('--to <ref>', 'end ref (default: HEAD)')
+  .option('--release <version>', 'version label for the draft')
+  .option('--format <format>', 'markdown | github | text', 'markdown')
+  .option('--out <file>', 'write export to this file instead of stdout')
+  .option('--diff', 'show diff against existing CHANGELOG.md (or --out file)')
+  .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
+  .action((opts) => {
+    const cwd = process.cwd();
+    const { draft } = buildDraft(cwd, opts);
+    const format = (opts.format as ExportFormat) ?? 'markdown';
+    if (!['markdown', 'github', 'text'].includes(format)) {
+      console.error(`Unknown format: ${format}`);
+      process.exit(1);
+    }
+    const out = renderExport(draft, format);
+    if (opts.diff && !opts.out) {
+      const target = join(cwd, 'CHANGELOG.md');
+      const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
+      process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
+      return;
+    }
+    if (opts.diff && opts.out) {
+      const target = join(cwd, opts.out);
+      const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
+      process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
+    }
+    if (opts.out) {
+      writeFileSync(join(cwd, opts.out), out);
+      console.error(`Wrote ${opts.out}`);
+    } else {
+      process.stdout.write(out + (out.endsWith('\n') ? '' : '\n'));
+    }
   });
 
 program.parse();
