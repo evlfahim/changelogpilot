@@ -1,13 +1,29 @@
 # ChangelogPilot
 
-Local-first release-notes drafter. Turns git log, linked issues and author notes into a previewable, editable changelog — drafting from evidence instead of hand-writing it.
+Local-first release-notes drafter: turns git log, linked issues and author notes into a previewable, editable changelog — drafting from evidence instead of hand-writing it.
 
-## Why
+> No screenshots yet — drop images into `docs/screenshots/` and reference them here.
 
-- **gren/github-release-notes**: no local preview or human-in-the-loop editing; output is a one-shot file
-- **git-changelog-plugin**: CI/pipeline-centric, no interactive preview or notes-file input
-- **semantic-release-gitmoji**: commits-only, ignores issues and free-text notes
-- **Manual changelogs**: stale, inconsistent, written from memory instead of evidence
+## Why it is better
+
+| Tool | Limitation | ChangelogPilot |
+| --- | --- | --- |
+| gren/github-release-notes | One-shot file output, no local preview or human-in-the-loop editing | Local preview with live edit before publishing |
+| git-changelog-plugin | CI/pipeline-centric, no interactive preview or notes-file input | Interactive preview + `.changelog-notes.md` input |
+| semantic-release-gitmoji | Commits-only; ignores issues and free-text notes | Merges commits, issues and notes with evidence links |
+| Manual changelogs | Stale, inconsistent, written from memory | Drafted from evidence (commits, issues, notes) |
+
+## Features
+
+- Scan git log between two refs (or since the last tag) and group commits by type/scope
+- Import linked issues (`.issues.json` or GitHub CLI via `--use-gh`) and attach them to commits
+- Accept author-written notes (`.changelog-notes.md`) and merge them with commit evidence
+- Draft changelog grouped by Added / Changed / Fixed / Breaking with evidence links to commits and issues
+- Local web preview (localhost) with live edit of the draft before publishing
+- Export to CHANGELOG.md, GitHub release notes, or plain text
+- Dry-run mode and diff against an existing CHANGELOG.md
+- Evidence check: warn on commits with no linked issue or note
+- Configurable via `.changelogpilot.json` (refs, groups, templates)
 
 ## Install
 
@@ -37,13 +53,13 @@ All commands accept `--from <ref>` / `--to <ref>` / `--release <version>` and `-
 
 - **Git log**: parsed from `git log` between the given refs (default: latest tag..HEAD). Commits are parsed as `type(scope): subject` (Conventional Commits).
 - **Issues**: `.issues.json` (array or `{ "issues": [...] }` with `number`/`title`/`url`/`state`), or `gh issue list` with `--use-gh`.
-- **Notes**: `.changelog-notes.md` — free-text author notes; lines mentioning commit hashes or issue numbers are attached as evidence.
+- **Notes**: `.changelog-notes.md` — free-text author notes; lines mentioning commit hashes or issue numbers are attached as evidence. Notes can carry an explicit section hint (`section: Fixed` or a `## Fixed` heading); otherwise they are mapped to a section by keyword.
 
 ### Output
 
 `export --diff` prints a `+`/`-` diff against the existing file (the `--out` target, or `CHANGELOG.md` when no `--out` is given). When `--out` is also passed, the diff is printed to stdout and the export is written to the file (the export itself is not printed to stdout in that mode). Without `--out`, `--diff` prints only the diff and writes nothing.
 
-Drafts are grouped into sections (default: Added / Changed / Fixed / Breaking) with evidence links to commits and issues. Export formats: `markdown`, `github` (release notes), `text`.
+Drafts are grouped into sections (default: Breaking / Added / Changed / Fixed) with evidence links to commits and issues. Export formats: `markdown`, `github` (release notes), `text`.
 
 ## Configuration
 
@@ -53,7 +69,7 @@ Drafts are grouped into sections (default: Added / Changed / Fixed / Breaking) w
 {
   "fromRef": "v1.0.0",
   "toRef": "HEAD",
-  "groups": ["Added", "Changed", "Fixed", "Breaking"],
+  "groups": ["Breaking", "Added", "Changed", "Fixed"],
   "typeGroups": { "feat": "Added", "fix": "Fixed", "perf": "Changed" },
   "templates": { "Added": "- {{text}} ({{refs}})" },
   "issuesFile": ".issues.json",
@@ -78,7 +94,7 @@ code --extensionDevelopmentPath=extension .
 
 Then run the command **ChangelogPilot: Preview draft changelog** from the Command Palette.
 
-## Development
+## Tests
 
 ```sh
 npm test        # vitest
