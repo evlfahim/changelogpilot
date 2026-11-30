@@ -27,7 +27,8 @@ changelogpilot draft --dry-run       # print draft + evidence warnings, write no
 changelogpilot draft --check-evidence
 changelogpilot preview               # serve localhost preview with editable sections
 changelogpilot export --format github --out RELEASE.md
-changelogpilot export --diff         # diff against existing CHANGELOG.md
+changelogpilot export --diff         # diff against existing CHANGELOG.md (stdout only)
+changelogpilot export --diff --out RELEASE.md   # print diff, then write the export to RELEASE.md
 ```
 
 All commands accept `--from <ref>` / `--to <ref>` / `--release <version>` and `--use-gh`.
@@ -39,6 +40,8 @@ All commands accept `--from <ref>` / `--to <ref>` / `--release <version>` and `-
 - **Notes**: `.changelog-notes.md` — free-text author notes; lines mentioning commit hashes or issue numbers are attached as evidence.
 
 ### Output
+
+`export --diff` prints a `+`/`-` diff against the existing file (the `--out` target, or `CHANGELOG.md` when no `--out` is given). When `--out` is also passed, the diff is printed to stdout and the export is written to the file (the export itself is not printed to stdout in that mode). Without `--out`, `--diff` prints only the diff and writes nothing.
 
 Drafts are grouped into sections (default: Added / Changed / Fixed / Breaking) with evidence links to commits and issues. Export formats: `markdown`, `github` (release notes), `text`.
 

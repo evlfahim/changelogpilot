@@ -141,21 +141,16 @@ program
       process.exit(1);
     }
     const out = renderExport(draft, format);
-    if (opts.diff && !opts.out) {
-      const target = resolve(cwd, 'CHANGELOG.md');
+    if (opts.diff) {
+      const target = resolve(cwd, opts.out ?? 'CHANGELOG.md');
       const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
-      process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
-      return;
-    }
-    if (opts.diff && opts.out) {
-      const target = resolve(cwd, opts.out);
-      const existing = existsSync(target) ? readFileSync(target, 'utf8') : '';
+      process.stdout.write(`Diff against ${target}:\n`);
       process.stdout.write(renderDiff(diffAgainstExisting(draft, existing)));
     }
     if (opts.out) {
       writeFileSync(resolve(cwd, opts.out), out);
       console.error(`Wrote ${opts.out}`);
-    } else {
+    } else if (!opts.diff) {
       process.stdout.write(out + (out.endsWith('\n') ? '' : '\n'));
     }
   });
