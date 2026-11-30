@@ -35,6 +35,6 @@ VS Code extension: thin wrapper that shells out to the CLI core (core logic in a
 - [x] 6. Implement `changelogpilot preview`: serve a localhost web page showing the draft with editable sections; verify by curl-ing the local server
 - [x] 7. Implement `changelogpilot export` (markdown/GitHub release notes/plain text) and `--diff` against existing CHANGELOG.md; verify output
 - [x] 8. Add config file support (.changelogpilot.json) for refs, groups, and templates; verify with a sample config
-- [ ] 9. Add dry-run and evidence-check mode (warn on commits with no issue/note); verify warnings appear
+- [x] 9. Add dry-run and evidence-check mode (warn on commits with no issue/note); verify warnings appear
 - [ ] 10. Write VS Code extension scaffold (package.json, extension.ts) that calls the CLI core and opens the preview in a webview; verify with `code --extensionDevelopmentPath`
 - [ ] 11. Write README with install, run, and plugin-wrapping instructions; verify `npm test` and `npm run build` pass

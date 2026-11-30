@@ -19,5 +19,7 @@ export { createPreviewServer, startPreview } from './preview.js';
 export type { PreviewServerOptions } from './preview.js';
 export { DEFAULT_GROUPS, groupForCommit, draftFromEvidence, renderDraftMarkdown } from './draft.js';
 export { renderExport, diffAgainstExisting, renderDiff } from './export.js';
+export { checkEvidence, renderEvidenceWarnings } from './evidence.js';
+export type { EvidenceWarning } from './evidence.js';
 export type { ExportFormat, DiffResult } from './export.js';
 export type { Draft, DraftSection } from './draft.js';

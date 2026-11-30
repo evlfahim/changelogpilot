@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   CORE_VERSION,
+  checkEvidence,
+  renderEvidenceWarnings,
   startPreview,
   gitLog,
   loadConfig,
@@ -43,7 +45,8 @@ function buildDraft(cwd: string, opts: { from?: string; to?: string; release?: s
   const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
   const notes = loadNotes(cwd, config.notesFile);
   const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups, typeGroups: config.typeGroups, templates: config.templates });
-  return { draft, config };
+  const warnings = checkEvidence(commits, issues, notes);
+  return { draft, config, commits, issues, notes, warnings };
 }
 
 const program = new Command();
@@ -61,13 +64,19 @@ program
   .option('--out <file>', 'write the draft to this file', 'CHANGELOG.md')
   .option('--no-write', 'do not write the file; print only')
   .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
+  .option('--dry-run', 'print the draft and warnings without writing the file')
+  .option('--check-evidence', 'warn on commits with no linked issue or note')
   .action((opts) => {
     const cwd = process.cwd();
-    const { draft } = buildDraft(cwd, opts);
+    const { draft, warnings } = buildDraft(cwd, opts);
     const markdown = renderDraftMarkdown(draft);
     process.stdout.write(markdown + (markdown.endsWith('\n') ? '' : '\n'));
 
-    if (opts.write !== false && opts.out) {
+    if (opts.checkEvidence || opts.dryRun) {
+      process.stderr.write(renderEvidenceWarnings(warnings));
+    }
+
+    if (opts.write !== false && opts.out && !opts.dryRun) {
       const outPath = join(cwd, opts.out);
       const existing = existsSync(outPath) ? readFileSync(outPath, 'utf8') : null;
       const header = `# ${draft.version}`;
@@ -121,9 +130,11 @@ program
   .option('--out <file>', 'write export to this file instead of stdout')
   .option('--diff', 'show diff against existing CHANGELOG.md (or --out file)')
   .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
+  .option('--check-evidence', 'warn on commits with no linked issue or note')
   .action((opts) => {
     const cwd = process.cwd();
-    const { draft } = buildDraft(cwd, opts);
+    const { draft, warnings } = buildDraft(cwd, opts);
+    if (opts.checkEvidence) process.stderr.write(renderEvidenceWarnings(warnings));
     const format = (opts.format as ExportFormat) ?? 'markdown';
     if (!['markdown', 'github', 'text'].includes(format)) {
       console.error(`Unknown format: ${format}`);
