@@ -38,3 +38,7 @@ VS Code extension: thin wrapper that shells out to the CLI core (core logic in a
 - [x] 9. Add dry-run and evidence-check mode (warn on commits with no issue/note); verify warnings appear
 - [x] 10. Write VS Code extension scaffold (package.json, extension.ts) that calls the CLI core and opens the preview in a webview; verify with `code --extensionDevelopmentPath`
 - [x] 11. Write README with install, run, and plugin-wrapping instructions; verify `npm test` and `npm run build` pass
+- [ ] 12. Fix export --out to handle absolute paths (use path.resolve instead of path.join)
+- [ ] 13. Map notes to sections via type/keyword or explicit section hints instead of always Changed
+- [ ] 14. Improve evidence matching to link notes/issues to commits via issue numbers and fuzzy subject matching
+- [ ] 15. Make export --diff with --out print the diff alongside writing the file (or document the behavior)
