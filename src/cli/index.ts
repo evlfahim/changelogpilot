@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   CORE_VERSION,
+  startPreview,
   gitLog,
   loadConfig,
   loadIssues,
@@ -75,6 +76,46 @@ program
       writeFileSync(outPath, content);
       console.error(`Wrote ${outPath}`);
     }
+  });
+
+
+program
+  .command('preview')
+  .description('Serve a local web preview of the draft with editable sections')
+  .option('--from <ref>', 'start ref (default: latest tag)')
+  .option('--to <ref>', 'end ref (default: HEAD)')
+  .option('--release <version>', 'version label for the draft')
+  .option('--port <port>', 'port to listen on (default: 0 = random)', '0')
+  .option('--host <host>', 'host to bind (default: 127.0.0.1)', '127.0.0.1')
+  .option('--out <file>', 'write saved draft to this file on save', 'CHANGELOG.md')
+  .option('--use-gh', 'fall back to `gh issue list` when no issues file exists')
+  .action(async (opts) => {
+    const cwd = process.cwd();
+    const config = loadConfig(cwd);
+    const fromRef = opts.from ?? config.fromRef ?? latestTag(cwd) ?? undefined;
+    const toRef = opts.to ?? config.toRef ?? 'HEAD';
+    const version = resolveVersion(cwd, opts.release);
+
+    const commits = gitLog({ fromRef, toRef, cwd });
+    const issues = loadIssues(cwd, { issuesFile: config.issuesFile, useGh: opts.useGh });
+    const notes = loadNotes(cwd, config.notesFile);
+
+    const draft = draftFromEvidence({ version, commits, issues, notes, groups: config.groups });
+
+    const outPath = join(cwd, opts.out);
+    const { server, url } = await startPreview({
+      draft,
+      port: Number(opts.port) || 0,
+      host: opts.host,
+      onSave: (d) => {
+        const md = renderDraftMarkdown(d);
+        writeFileSync(outPath, md);
+      },
+    });
+    console.error(`Preview running at ${url}`);
+    console.error(`Edit sections in the browser, click Save to write ${outPath}`);
+    console.error('Press Ctrl+C to stop.');
+    process.on('SIGINT', () => { server.close(() => process.exit(0)); });
   });
 
 program.parse();

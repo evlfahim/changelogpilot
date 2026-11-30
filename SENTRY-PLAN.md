@@ -32,7 +32,7 @@ VS Code extension: thin wrapper that shells out to the CLI core (core logic in a
 - [x] 3. Implement issue/notes importer: read .changelogpilot.json, .changelog-notes.md and optional `gh` issue list; unit-test merging
 - [x] 4. Implement grouping/drafting engine: map commits+issues+notes into Added/Changed/Fixed/Breaking sections with evidence refs; unit-test against fixtures
 - [x] 5. Implement CLI command `changelogpilot draft` that prints the draft to stdout and writes CHANGELOG.md; verify with `changelogpilot draft --help`
-- [ ] 6. Implement `changelogpilot preview`: serve a localhost web page showing the draft with editable sections; verify by curl-ing the local server
+- [x] 6. Implement `changelogpilot preview`: serve a localhost web page showing the draft with editable sections; verify by curl-ing the local server
 - [ ] 7. Implement `changelogpilot export` (markdown/GitHub release notes/plain text) and `--diff` against existing CHANGELOG.md; verify output
 - [ ] 8. Add config file support (.changelogpilot.json) for refs, groups, and templates; verify with a sample config
 - [ ] 9. Add dry-run and evidence-check mode (warn on commits with no issue/note); verify warnings appear
